@@ -1,4 +1,4 @@
-# OPEN UNMODIFIED
+# Frosty Open Unmodified Plugin
 
 This plugin adds the `Open Unmodified` feature to [Frosty Editor 1.0.6.3](https://github.com/CadeEvs/FrostyToolsuite), backported from Frosty Editor 1.0.7 with the help of AI.
 
