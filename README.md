@@ -4,7 +4,7 @@ This plugin adds the `Open Unmodified` feature to Frosty Editor 1.0.6.3, backpor
 
 Only `EBX` assets are supported though, just like the 1.0.7 fork of the plugin.
 
-The plugin was compiled by GitHub Actions. I have reviewed the codes myself and tested them on my PC.
+The plugin was compiled by GitHub Actions. I have reviewed its codes myself and tested it on my own PC.
 
 ---
 
