@@ -1,6 +1,6 @@
 # OPEN UNMODIFIED
 
-This plugin adds the `Open Unmodified` feature to Frosty Editor 1.0.6.3, backported from Frosty Editor 1.0.7 with the help of AI.
+This plugin adds the `Open Unmodified` feature to [Frosty Editor 1.0.6.3](https://github.com/CadeEvs/FrostyToolsuite), backported from Frosty Editor 1.0.7 with the help of AI.
 
 Only `EBX` assets are supported though, just like the 1.0.7 fork of the plugin.
 
