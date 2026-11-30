@@ -8,7 +8,7 @@ The plugin was compiled by GitHub Actions. I have reviewed its codes myself and 
 
 ---
 
-**Source**
+**Source/Credits**
 
 * BreakfastBrainz2
 
