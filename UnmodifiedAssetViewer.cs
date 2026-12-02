@@ -3,10 +3,13 @@ using Frosty.Core.Controls;
 using FrostySdk.IO;
 using FrostySdk.Interfaces;
 using FrostySdk.Managers;
+using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace OpenUnmodifiedPlugin
 {
@@ -22,6 +25,58 @@ namespace OpenUnmodifiedPlugin
         static UnmodifiedAssetEditor()
         {
             DefaultStyleKeyProperty.OverrideMetadata(typeof(UnmodifiedAssetEditor), new FrameworkPropertyMetadata(typeof(UnmodifiedAssetEditor)));
+
+            // Loaded is a direct (non-bubbling) event, so listen for it on the item type itself. The grid
+            // builds each item's value editor and context menu in OnApplyTemplate, which runs before Loaded.
+            EventManager.RegisterClassHandler(typeof(FrostyPropertyGridItem), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnPropertyGridItemLoaded));
+        }
+
+        /// <summary>
+        /// Greys out the editing controls of every property grid item that belongs to a read-only tab.
+        /// (Edits are vetoed anyway; this just makes that visible.)
+        /// </summary>
+        private static void OnPropertyGridItemLoaded(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is FrostyPropertyGridItem item) || !IsInsideReadOnlyEditor(item))
+                return;
+
+            if (item.Template?.FindName("PART_Value", item) is ContentControl value)
+                value.IsEnabled = false;
+
+            if (item.Template?.FindName("PART_ArrayRemoveButton", item) is Button removeButton)
+                removeButton.IsEnabled = false;
+
+            if (item.ContextMenu != null)
+            {
+                foreach (object entry in item.ContextMenu.Items)
+                {
+                    if (!(entry is MenuItem menuItem))
+                        continue;
+
+                    string header = menuItem.Header as string;
+                    if (header == "Paste")
+                    {
+                        // Paste's IsEnabled is bound to the clipboard; drop the binding so it stays off
+                        BindingOperations.ClearBinding(menuItem, UIElement.IsEnabledProperty);
+                        menuItem.IsEnabled = false;
+                    }
+                    else if (header == "Insert Before" || header == "Insert After")
+                    {
+                        menuItem.IsEnabled = false;
+                    }
+                }
+            }
+        }
+
+        private static bool IsInsideReadOnlyEditor(DependencyObject d)
+        {
+            while (d != null)
+            {
+                if (d is UnmodifiedAssetEditor)
+                    return true;
+                d = VisualTreeHelper.GetParent(d);
+            }
+            return false;
         }
 
         public UnmodifiedAssetEditor(ILogger logger) : base(logger)
@@ -73,6 +128,27 @@ namespace OpenUnmodifiedPlugin
             Entry = entry;
             Editor = new UnmodifiedAssetEditor(App.Logger);
             Editor.SetAsset(entry); // shows the "Opening Asset" task window, calls LoadAsset()
+
+            IsVisibleChanged += OnVisibleChanged;
+        }
+
+        // MainWindow.tabControl_SelectionChanged only refreshes the toolbar when the selected tab holds a
+        // FrostyAssetEditor, so switching to this tab would leave the previous tab's buttons (e.g. Texture
+        // Import) on screen. Clear the toolbar ourselves whenever this tab becomes visible.
+        private void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(bool)e.NewValue)
+                return;
+
+            ClearEditorToolbar();
+            // again after the selection handlers have run, in case they ran after us
+            Dispatcher.BeginInvoke(new Action(ClearEditorToolbar), DispatcherPriority.Background);
+        }
+
+        private static void ClearEditorToolbar()
+        {
+            if (Application.Current?.MainWindow?.FindName("editorToolbarItems") is ItemsControl toolbar)
+                toolbar.ItemsSource = new object[0];
         }
 
         public override void OnApplyTemplate()
